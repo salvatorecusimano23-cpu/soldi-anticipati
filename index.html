@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Gestione dei Soldi</title>
   <style>
+    /* ==========================================================================
+       VARIABILI & DESIGN SYSTEM (ISO 9241-110: Coerenza, Contrasto, Leggibilità)
+       ========================================================================== */
     :root {
       --bg: #f1f5f9;
       --surface: #ffffff;
@@ -31,10 +34,11 @@
       --expense-bg: #fff1f2;
       --expense-border: #fecdd3;
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 8px 22px rgba(15, 23, 42, 0.12);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.14);
       --radius: 16px;
       --radius-sm: 12px;
-      --safe-bottom: env(safe-area-inset-bottom, 12px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -44,22 +48,31 @@
       padding: 0;
     }
 
-    body {
+    /* ==========================================================================
+       APP-SHELL FLEXBOX A SCHERMO INTERO (Menu in basso sempre visibile subito)
+       ========================================================================== */
+    html, body {
+      height: 100dvh;
+      height: 100vh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      min-height: 100vh;
-      padding-bottom: calc(88px + var(--safe-bottom));
       -webkit-font-smoothing: antialiased;
     }
 
+    /* ==========================================================================
+       HEADER FISSO CON TASTO ANNULLA DISCRETO E INGRANAGGIO
+       ========================================================================== */
     header {
+      flex-shrink: 0;
       background: var(--primary);
       color: #ffffff;
-      padding: 15px 18px;
-      position: sticky;
-      top: 0;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
       z-index: 30;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
     }
@@ -70,13 +83,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .brand-icon {
@@ -87,43 +101,99 @@
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .brand-titles {
+      min-width: 0;
     }
 
     .brand h1 {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand p {
-      font-size: 12px;
+      font-size: 11.5px;
       color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-undo-btn {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 0 12px;
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(56, 189, 248, 0.35);
+    }
+
+    .header-undo-btn[hidden] {
+      display: none !important;
+    }
+
+    .header-undo-btn:active {
+      transform: scale(0.96);
     }
 
     .icon-btn {
       background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: #ffffff;
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 18px;
+      flex-shrink: 0;
     }
 
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* ==========================================================================
+       AREA CONTENUTO SCORREVOLE INDIPENDENTE
+       ========================================================================== */
     main {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+    }
+
+    .main-inner {
       max-width: 600px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 16px 16px 24px;
     }
 
     .view {
       display: none;
-      animation: fadeIn 0.16s ease;
+      animation: fadeIn 0.15s ease;
     }
 
     .view.active {
@@ -131,23 +201,25 @@
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(3px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Summary Cards */
+    /* ==========================================================================
+       RIQUADRI RIEPILOGATIVI (Modello Concettuale Separato - Don Norman)
+       ========================================================================== */
     .summary-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .stat-card {
       background: var(--surface);
       border-radius: var(--radius);
-      padding: 14px;
-      border: 1px solid var(--border);
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
       box-shadow: var(--shadow-sm);
     }
 
@@ -171,7 +243,7 @@
     }
 
     .stat-label {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -182,16 +254,16 @@
     .expense-card .stat-label { color: var(--expense); }
 
     .stat-value {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       letter-spacing: -0.03em;
-      margin: 6px 0 2px;
+      margin: 5px 0 2px;
       font-variant-numeric: tabular-nums;
     }
 
     .expense-card .stat-value {
       margin: 0;
-      font-size: 23px;
+      font-size: 22px;
     }
 
     .credit-card .stat-value { color: #065f46; }
@@ -204,18 +276,20 @@
     }
 
     .section-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin: 18px 0 10px;
+      margin: 16px 0 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    /* Action Tiles */
+    /* ==========================================================================
+       PULSANTI D'AZIONE ESPLICITI (Affordance & Signifiers - Norman)
+       ========================================================================== */
     .action-stack {
       display: grid;
       grid-template-columns: 1fr;
@@ -232,7 +306,7 @@
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 13px 15px;
+      padding: 12px 14px;
       min-height: 60px;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
@@ -269,7 +343,7 @@
       border-radius: 11px;
       display: grid;
       place-items: center;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
       flex-shrink: 0;
     }
@@ -293,7 +367,9 @@
       margin-top: 2px;
     }
 
-    /* Person Cards */
+    /* ==========================================================================
+       SCHEDE PERSONE
+       ========================================================================== */
     .person-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -365,7 +441,7 @@
     }
 
     .mini-btn {
-      min-height: 42px;
+      min-height: 44px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -391,7 +467,9 @@
       color: var(--repay);
     }
 
-    /* Transaction Items */
+    /* ==========================================================================
+       ELENCO MOVIMENTI & CRONOLOGIA
+       ========================================================================== */
     .tx-list {
       display: flex;
       flex-direction: column;
@@ -471,9 +549,9 @@
     .tx-expense .tx-amount { color: var(--expense); }
 
     .del-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
       border: none;
       background: transparent;
       color: #94a3b8;
@@ -486,7 +564,9 @@
       color: #dc2626;
     }
 
-    /* Charts Section (SVG Native) */
+    /* ==========================================================================
+       SEZIONE GRAFICI (100% SVG NATIVI OFFLINE)
+       ========================================================================== */
     .chart-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -552,7 +632,9 @@
       transition: width 0.3s ease;
     }
 
-    /* Filters & Month Bar */
+    /* ==========================================================================
+       FILTRI MESE & RICERCA CRONOLOGIA
+       ========================================================================== */
     .month-bar {
       display: flex;
       align-items: center;
@@ -565,8 +647,8 @@
     }
 
     .month-btn {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border: none;
       background: var(--surface-alt);
       border-radius: 10px;
@@ -605,6 +687,11 @@
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .pill-row::-webkit-scrollbar {
+      display: none;
     }
 
     .filter-pill {
@@ -626,19 +713,25 @@
       border-color: var(--primary);
     }
 
-    /* Bottom Navigation */
+    /* ==========================================================================
+       NAVIGAZIONE INFERIORE SEMPRE VISIBILE (FLEXBOX FOOTER)
+       ========================================================================== */
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      flex-shrink: 0;
+      width: 100%;
       background: var(--surface);
       border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+      z-index: 40;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .bottom-nav-inner {
+      max-width: 600px;
+      margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 6px 6px calc(6px + var(--safe-bottom));
-      z-index: 50;
-      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+      gap: 4px;
     }
 
     .nav-btn {
@@ -668,7 +761,9 @@
       line-height: 1;
     }
 
-    /* Modal Sheet */
+    /* ==========================================================================
+       MODALI (INSERIMENTO, RESTITUZIONE CON RICERCA, BACKUP)
+       ========================================================================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -684,13 +779,19 @@
       display: flex;
     }
 
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
     .modal-card {
       background: var(--surface);
       width: 100%;
       max-width: 540px;
       border-radius: 20px;
       padding: 18px;
-      max-height: 92vh;
+      max-height: 90dvh;
       overflow-y: auto;
       box-shadow: var(--shadow-md);
       animation: slideUp 0.18s ease;
@@ -714,8 +815,8 @@
     }
 
     .close-modal {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -723,7 +824,18 @@
       cursor: pointer;
     }
 
-    /* Settlement Search Box inside Restituzione Modal */
+    .form-error {
+      background: var(--expense-bg);
+      border: 1px solid var(--expense-border);
+      color: var(--expense);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+
     .settle-box {
       background: #f8fafc;
       border: 1.5px solid #cbd5e1;
@@ -737,9 +849,6 @@
       font-weight: 800;
       color: var(--primary);
       margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
     }
 
     .settle-list {
@@ -779,8 +888,8 @@
     }
 
     .s-btn {
-      min-height: 34px;
-      padding: 5px 9px;
+      min-height: 36px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       font-size: 12px;
@@ -814,12 +923,13 @@
 
     .form-control {
       width: 100%;
-      min-height: 45px;
+      min-height: 46px;
       border: 1.5px solid var(--border);
       border-radius: 11px;
       padding: 9px 12px;
       font-size: 15.5px;
       background: #ffffff;
+      color: var(--text);
     }
 
     .quick-amounts {
@@ -830,8 +940,8 @@
     }
 
     .chip-btn {
-      min-height: 35px;
-      padding: 5px 11px;
+      min-height: 36px;
+      padding: 6px 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -842,7 +952,7 @@
 
     .submit-btn {
       width: 100%;
-      min-height: 48px;
+      min-height: 50px;
       border: none;
       border-radius: 12px;
       background: var(--primary);
@@ -858,68 +968,6 @@
     .bg-repay { background: var(--repay); }
     .bg-expense { background: var(--expense); }
 
-    /* Undo Toast — Nascosto di default, non copre mai la barra inferiore */
-    .toast {
-      position: fixed;
-      bottom: calc(76px + var(--safe-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 14px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: calc(100% - 32px);
-      max-width: 520px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-      z-index: 45;
-      pointer-events: auto;
-    }
-
-    .toast.show {
-      display: flex;
-      animation: fadeToast 0.18s ease;
-    }
-
-    @keyframes fadeToast {
-      from { opacity: 0; transform: translate(-50%, 8px); }
-      to { opacity: 1; transform: translate(-50%, 0); }
-    }
-
-    .toast-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .undo-btn {
-      background: #38bdf8;
-      color: #0f172a;
-      border: none;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .toast-close {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      width: 30px;
-      height: 30px;
-      font-size: 14px;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-    }
-
     .empty-state {
       background: var(--surface);
       border: 1px dashed var(--border);
@@ -932,7 +980,7 @@
 
     .settings-item {
       width: 100%;
-      min-height: 46px;
+      min-height: 48px;
       border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -950,188 +998,207 @@
 </head>
 <body>
 
+  <!-- HEADER COMPATTO CON ICONA PORTAFOGLIO, TASTO ANNULLA DISCRETO E INGRANAGGIO -->
   <header>
     <div class="header-top">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
             <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
           </svg>
         </div>
-        <div>
+        <div class="brand-titles">
           <h1>Gestione dei Soldi</h1>
-          <p>Crediti, anticipi ricevuti e spese mensili</p>
+          <p id="headerStatusSub">Crediti, anticipi e spese mensili</p>
         </div>
       </div>
-      <button class="icon-btn" id="openSettingsBtn" aria-label="Opzioni ed esportazione">⚙️</button>
+
+      <div class="header-actions">
+        <!-- Tasto Annulla: nascosto di default con [hidden], appare solo dopo un'azione reversibile -->
+        <button type="button" id="headerUndoBtn" class="header-undo-btn" hidden onclick="undoLastAction()" title="Annulla l'ultima operazione">
+          ↩ Annulla
+        </button>
+
+        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Opzioni di backup ed esportazione" title="Backup ed esportazione">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- VIEW 1: HOME -->
-    <section id="view-home" class="view active">
-      <div class="summary-grid">
-        <div class="stat-card credit-card">
-          <div class="stat-label">↗ Crediti da ricevere</div>
-          <div class="stat-value" id="totalCreditsVal">0,00 €</div>
-          <div class="stat-sub" id="totalCreditsSub">0 persone</div>
-        </div>
-        <div class="stat-card debt-card">
-          <div class="stat-label">↙ Da restituire</div>
-          <div class="stat-value" id="totalDebtsVal">0,00 €</div>
-          <div class="stat-sub" id="totalDebtsSub">Anticipi ricevuti</div>
-        </div>
-        <div class="stat-card expense-card">
-          <div>
-            <div class="stat-label">− Spese del mese</div>
-            <div class="stat-sub" id="monthlyExpenseSub">Mese corrente</div>
+  <!-- AREA PRINCIPALE SCORREVOLE -->
+  <main id="mainScrollArea">
+    <div class="main-inner">
+      <!-- SCHERMATA 1: HOME -->
+      <section id="view-home" class="view active" aria-label="Schermata principale">
+        <div class="summary-grid">
+          <div class="stat-card credit-card">
+            <div class="stat-label">↗ Crediti da ricevere</div>
+            <div class="stat-value" id="totalCreditsVal">0,00 €</div>
+            <div class="stat-sub" id="totalCreditsSub">0 persone</div>
           </div>
-          <div class="stat-value" id="monthlyExpenseVal">0,00 €</div>
+          <div class="stat-card debt-card">
+            <div class="stat-label">↙ Da restituire</div>
+            <div class="stat-value" id="totalDebtsVal">0,00 €</div>
+            <div class="stat-sub" id="totalDebtsSub">0 persone</div>
+          </div>
+          <div class="stat-card expense-card">
+            <div>
+              <div class="stat-label">− Spese del mese</div>
+              <div class="stat-sub" id="monthlyExpenseSub">Mese corrente</div>
+            </div>
+            <div class="stat-value" id="monthlyExpenseVal">0,00 €</div>
+          </div>
         </div>
-      </div>
 
-      <div class="section-title">Cosa vuoi registrare?</div>
-      <div class="action-stack">
-        <button class="action-tile tile-advance" onclick="openTxModal('advance')">
-          <div class="tile-icon">↗</div>
-          <div class="tile-text">
-            <strong>Anticipa soldi a una persona</strong>
-            <span>Presti tu dei soldi: aumenta il credito che devi riavere</span>
-          </div>
-        </button>
+        <div class="section-title">Registra movimento</div>
+        <div class="action-stack">
+          <button type="button" class="action-tile tile-advance" onclick="openTxModal('advance')">
+            <div class="tile-icon">↗</div>
+            <div class="tile-text">
+              <strong>Anticipa soldi a una persona</strong>
+              <span>Presti tu denaro: aumenta il credito che devi riavere</span>
+            </div>
+          </button>
 
-        <button class="action-tile tile-borrowed" onclick="openTxModal('borrowed')">
-          <div class="tile-icon">↙</div>
-          <div class="tile-text">
-            <strong>Qualcuno ti ha anticipato soldi</strong>
-            <span>Ricevi un anticipo da restituire in futuro a quella persona</span>
-          </div>
-        </button>
+          <button type="button" class="action-tile tile-borrowed" onclick="openTxModal('borrowed')">
+            <div class="tile-icon">↙</div>
+            <div class="tile-text">
+              <strong>Qualcuno ti ha anticipato soldi</strong>
+              <span>Ricevi un anticipo: aumenta l'importo da restituire</span>
+            </div>
+          </button>
 
-        <button class="action-tile tile-repay" onclick="openTxModal('repay')">
-          <div class="tile-icon">✓</div>
-          <div class="tile-text">
-            <strong>Restituzione / Salda posizione</strong>
-            <span>Cerca un anticipo ricevuto o fatto, saldalo o rimuovilo</span>
-          </div>
-        </button>
+          <button type="button" class="action-tile tile-repay" onclick="openTxModal('repay')">
+            <div class="tile-icon">✓</div>
+            <div class="tile-text">
+              <strong>Restituzione / Salda posizione</strong>
+              <span>Cerca posizioni aperte, salda tutto, quota parziale o rimuovi voce</span>
+            </div>
+          </button>
 
-        <button class="action-tile tile-expense" onclick="openTxModal('expense')">
-          <div class="tile-icon">−</div>
-          <div class="tile-text">
-            <strong>Aggiungi spesa mensile personale</strong>
-            <span>Registra una tua uscita nel bilancio del mese</span>
-          </div>
-        </button>
-      </div>
-
-      <div class="section-title">
-        <span>Ultimi movimenti</span>
-        <button class="chip-btn" onclick="switchView('history')">Cronologia →</button>
-      </div>
-      <div id="recentTxList" class="tx-list"></div>
-    </section>
-
-    <!-- VIEW 2: PERSONE -->
-    <section id="view-credits" class="view">
-      <div class="section-title" style="margin-top:4px;">
-        <span>Situazione per persona</span>
-        <button class="chip-btn" onclick="openTxModal('repay')">Cerca / Salda</button>
-      </div>
-      <div id="peopleList"></div>
-    </section>
-
-    <!-- VIEW 3: GRAFICI -->
-    <section id="view-charts" class="view">
-      <div class="chart-card">
-        <h3>Andamento ultimi 6 mesi</h3>
-        <p>Confronto tra spese mensili, anticipi fatti e restituzioni</p>
-        <div id="monthlyChartContainer"></div>
-        <div class="legend-row">
-          <span><i class="legend-dot" style="background:#be123c;"></i>Spese mensili</span>
-          <span><i class="legend-dot" style="background:#047857;"></i>Anticipi fatti</span>
-          <span><i class="legend-dot" style="background:#0369a1;"></i>Restituzioni</span>
+          <button type="button" class="action-tile tile-expense" onclick="openTxModal('expense')">
+            <div class="tile-icon">−</div>
+            <div class="tile-text">
+              <strong>Aggiungi spesa mensile personale</strong>
+              <span>Registra una tua uscita personale nel mese</span>
+            </div>
+          </button>
         </div>
-      </div>
 
-      <div class="chart-card">
-        <h3>Spese del mese per categoria</h3>
-        <p id="catChartSubtitle">Ripartizione delle uscite personali</p>
-        <div id="categoryChartContainer"></div>
-      </div>
-
-      <div class="chart-card">
-        <h3>Posizioni aperte per persona</h3>
-        <p>Crediti da ricevere (verde) e anticipi da restituire (ambra)</p>
-        <div id="peopleChartContainer"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 4: CRONOLOGIA -->
-    <section id="view-history" class="view">
-      <div class="month-bar">
-        <button class="month-btn" id="prevMonthBtn" aria-label="Mese precedente">‹</button>
-        <span class="month-label" id="currentMonthLabel">Mese</span>
-        <button class="month-btn" id="nextMonthBtn" aria-label="Mese successivo">›</button>
-      </div>
-
-      <div class="filter-box">
-        <input type="search" id="searchInput" class="search-input" placeholder="Cerca per persona, nota o importo..." />
-        <div class="pill-row" id="filterPills">
-          <button class="filter-pill active" data-filter="all">Tutti</button>
-          <button class="filter-pill" data-filter="advance">Anticipi fatti</button>
-          <button class="filter-pill" data-filter="borrowed">Anticipi ricevuti</button>
-          <button class="filter-pill" data-filter="repay">Restituzioni / Saldi</button>
-          <button class="filter-pill" data-filter="expense">Spese mensili</button>
-          <button class="filter-pill" data-filter="all_time">Tutti i mesi</button>
+        <div class="section-title">
+          <span>Ultimi movimenti</span>
+          <button type="button" class="chip-btn" onclick="switchView('history')">Cronologia →</button>
         </div>
-      </div>
+        <div id="recentTxList" class="tx-list"></div>
+      </section>
 
-      <div id="historyTxList" class="tx-list"></div>
-    </section>
+      <!-- SCHERMATA 2: PERSONE -->
+      <section id="view-credits" class="view" aria-label="Situazione per persona">
+        <div class="section-title" style="margin-top:2px;">
+          <span>Situazione per persona</span>
+          <button type="button" class="chip-btn" onclick="openTxModal('repay')">Cerca / Salda</button>
+        </div>
+        <div id="peopleList"></div>
+      </section>
+
+      <!-- SCHERMATA 3: GRAFICI (100% SVG NATIVI OFFLINE) -->
+      <section id="view-charts" class="view" aria-label="Grafici riepilogativi">
+        <div class="chart-card">
+          <h3>Andamento ultimi 6 mesi</h3>
+          <p>Confronto tra spese mensili, anticipi fatti e restituzioni</p>
+          <div id="monthlyChartContainer"></div>
+          <div class="legend-row">
+            <span><i class="legend-dot" style="background:#be123c;"></i>Spese mensili</span>
+            <span><i class="legend-dot" style="background:#047857;"></i>Anticipi fatti</span>
+            <span><i class="legend-dot" style="background:#0369a1;"></i>Restituzioni</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3>Spese del mese per categoria</h3>
+          <p id="catChartSubtitle">Ripartizione delle uscite personali</p>
+          <div id="categoryChartContainer"></div>
+        </div>
+
+        <div class="chart-card">
+          <h3>Posizioni aperte per persona</h3>
+          <p>Crediti da ricevere (verde) e anticipi da restituire (ambra)</p>
+          <div id="peopleChartContainer"></div>
+        </div>
+      </section>
+
+      <!-- SCHERMATA 4: CRONOLOGIA -->
+      <section id="view-history" class="view" aria-label="Cronologia completa">
+        <div class="month-bar">
+          <button type="button" class="month-btn" id="prevMonthBtn" aria-label="Mese precedente">‹</button>
+          <span class="month-label" id="currentMonthLabel">Mese</span>
+          <button type="button" class="month-btn" id="nextMonthBtn" aria-label="Mese successivo">›</button>
+        </div>
+
+        <div class="filter-box">
+          <input type="search" id="searchInput" class="search-input" placeholder="Cerca per persona, nota o importo..." aria-label="Cerca nella cronologia" />
+          <div class="pill-row" id="filterPills">
+            <button type="button" class="filter-pill active" data-filter="all">Tutti</button>
+            <button type="button" class="filter-pill" data-filter="advance">Anticipi fatti</button>
+            <button type="button" class="filter-pill" data-filter="borrowed">Anticipi ricevuti</button>
+            <button type="button" class="filter-pill" data-filter="repay">Restituzioni / Saldi</button>
+            <button type="button" class="filter-pill" data-filter="expense">Spese mensili</button>
+            <button type="button" class="filter-pill" data-filter="all_time">Tutti i mesi</button>
+          </div>
+        </div>
+
+        <div id="historyTxList" class="tx-list"></div>
+      </section>
+    </div>
   </main>
 
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-target="home" onclick="switchView('home')">
-      <span class="nav-icon">🏠</span>
-      <span>Home</span>
-    </button>
-    <button class="nav-btn" data-target="credits" onclick="switchView('credits')">
-      <span class="nav-icon">👥</span>
-      <span>Persone</span>
-    </button>
-    <button class="nav-btn" data-target="charts" onclick="switchView('charts')">
-      <span class="nav-icon">📊</span>
-      <span>Grafici</span>
-    </button>
-    <button class="nav-btn" data-target="history" onclick="switchView('history')">
-      <span class="nav-icon">📋</span>
-      <span>Cronologia</span>
-    </button>
+  <!-- NAVIGAZIONE INFERIORE SEMPRE VISIBILE FIN DALL'APERTURA -->
+  <nav class="bottom-nav" aria-label="Navigazione principale">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-target="home" onclick="switchView('home')">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="credits" onclick="switchView('credits')">
+        <span class="nav-icon">👥</span>
+        <span>Persone</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="charts" onclick="switchView('charts')">
+        <span class="nav-icon">📊</span>
+        <span>Grafici</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="history" onclick="switchView('history')">
+        <span class="nav-icon">📋</span>
+        <span>Cronologia</span>
+      </button>
+    </div>
   </nav>
 
-  <!-- MODAL MOVIMENTO / RESTITUZIONE -->
-  <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true">
+  <!-- MODALE INSERIMENTO & RESTITUZIONE / SALDA POSIZIONE -->
+  <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="txModalTitle">Registra movimento</h2>
-        <button class="close-modal" onclick="closeTxModal()" aria-label="Chiudi">✕</button>
+        <button type="button" class="close-modal" onclick="closeTxModal()" aria-label="Chiudi">✕</button>
       </div>
 
-      <!-- SEZIONE RICERCA POSIZIONI APERTE (VISIBILE IN RESTITUZIONE) -->
+      <div class="form-error" id="formErrorBox"></div>
+
+      <!-- SEZIONE RICERCA POSIZIONI APERTE (VISIBILE SOLO IN RESTITUZIONE) -->
       <div id="repaySearchSection" class="settle-box" style="display:none;">
-        <div class="settle-box-title">
-          <span>🔍 Cerca anticipi da saldare o rimuovere</span>
-        </div>
+        <div class="settle-box-title">🔍 Cerca anticipi da saldare o rimuovere</div>
         <input type="search" id="settleSearchInput" class="form-control" style="min-height:40px; margin-bottom:8px; font-size:14px;" placeholder="Filtra per nome persona o causale..." oninput="renderSettlementList()" />
         <div id="settlementList" class="settle-list"></div>
       </div>
 
-      <form id="txForm">
+      <form id="txForm" novalidate>
         <div class="form-group" id="repayDirectionGroup" style="display:none;">
-          <label for="repayDirectionSelect">Tipo di restituzione</label>
+          <label for="repayDirectionSelect">Direzione restituzione</label>
           <select id="repayDirectionSelect" class="form-control" onchange="updateRepayButtonLabel()">
             <option value="repay_out">Restituisci soldi a chi te li ha anticipati (Salda tuo debito)</option>
             <option value="repay_in">Ricevi restituzione da chi avevi aiutato (Incassa tuo credito)</option>
@@ -1182,51 +1249,45 @@
     </div>
   </div>
 
-  <!-- MODAL OPZIONI -->
-  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true">
+  <!-- MODALE BACKUP & ESPORTAZIONE -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Gestione dati</h2>
-        <button class="close-modal" onclick="closeSettingsModal()" aria-label="Chiudi">✕</button>
+        <h2 id="settingsTitle">Backup ed esportazione dati</h2>
+        <button type="button" class="close-modal" onclick="closeSettingsModal()" aria-label="Chiudi">✕</button>
       </div>
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-        Dati salvati localmente sul dispositivo. Puoi esportarli o ripristinarli in qualsiasi momento.
+        Tutti i movimenti sono salvati automaticamente nella memoria locale del dispositivo e restano disponibili anche offline.
       </p>
-      <button class="settings-item" onclick="copySummary()">
-        <span>📋 Copia riepilogo posizioni aperte</span>
+      <button type="button" class="settings-item" onclick="copySummary()">
+        <span>📋 Copia riepilogo WhatsApp</span>
         <span>→</span>
       </button>
-      <button class="settings-item" onclick="exportCSV()">
-        <span>📊 Esporta cronologia CSV (Excel)</span>
+      <button type="button" class="settings-item" onclick="exportCSV()">
+        <span>📊 Esporta CSV (Excel)</span>
         <span>↓</span>
       </button>
-      <button class="settings-item" onclick="exportJSON()">
-        <span>💾 Scarica backup JSON</span>
+      <button type="button" class="settings-item" onclick="exportJSON()">
+        <span>💾 Esporta JSON (Backup)</span>
         <span>↓</span>
       </button>
       <label class="settings-item" style="cursor:pointer;">
-        <span>📂 Ripristina da backup JSON</span>
+        <span>📂 Ripristina JSON</span>
         <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
         <span>↑</span>
       </label>
     </div>
   </div>
 
-  <!-- TOAST ANNULLA -->
-  <div class="toast" id="undoToast" role="status" aria-live="polite">
-    <span id="toastMsg">Salvato</span>
-    <div class="toast-actions">
-      <button class="undo-btn" id="undoBtn" onclick="undoLastAction()">Annulla</button>
-      <button class="toast-close" onclick="hideToast()" aria-label="Chiudi avviso">✕</button>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = 'gestione_soldi_clean_v1';
+    // Chiave localStorage dedicata: all'avvio i dati partono completamente vuoti (0,00 €)
+    const STORAGE_KEY = 'gestione_soldi_v3';
+    const DEFAULT_SUBTITLE = 'Crediti, anticipi e spese mensili';
+
     let transactions = [];
     let undoSnapshot = null;
-    let toastTimer = null;
-    let currentMode = 'advance';
+    let statusResetTimer = null;
+    let currentMode = 'advance'; // 'advance' | 'borrowed' | 'repay' | 'expense'
     let selectedMonth = new Date().toISOString().slice(0, 7);
     let activeFilter = 'all';
     let showAllMonths = false;
@@ -1235,45 +1296,65 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         transactions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(transactions)) transactions = [];
       } catch (e) {
         transactions = [];
       }
+      // Assicura che all'avvio non ci sia alcuno stato undo residuo e il tasto sia nascosto
+      clearUndoState();
+    }
+
+    function updateHeaderUndoUI(feedbackText = null) {
+      const undoBtn = document.getElementById('headerUndoBtn');
+      const subEl = document.getElementById('headerStatusSub');
+
+      if (undoSnapshot !== null) {
+        undoBtn.hidden = false;
+      } else {
+        undoBtn.hidden = true;
+      }
+
+      if (feedbackText) {
+        subEl.textContent = feedbackText;
+        clearTimeout(statusResetTimer);
+        statusResetTimer = setTimeout(() => {
+          subEl.textContent = DEFAULT_SUBTITLE;
+        }, 3500);
+      }
+    }
+
+    function clearUndoState(feedbackText = null) {
+      undoSnapshot = null;
+      updateHeaderUndoUI(feedbackText);
     }
 
     function saveData(snapshot = null, msg = null) {
-      if (snapshot !== null) undoSnapshot = snapshot;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      undoSnapshot = snapshot;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      } catch (e) {
+        updateHeaderUndoUI('Errore salvataggio locale');
+        return;
+      }
       renderAll();
-      if (msg) showToast(msg, snapshot !== null);
-    }
-
-    function hideToast() {
-      clearTimeout(toastTimer);
-      document.getElementById('undoToast').classList.remove('show');
-    }
-
-    function showToast(msg, canUndo = false) {
-      const toast = document.getElementById('undoToast');
-      document.getElementById('toastMsg').textContent = msg;
-      document.getElementById('undoBtn').style.display = canUndo ? 'inline-block' : 'none';
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('show');
-      }, 4000);
+      updateHeaderUndoUI(msg);
     }
 
     function undoLastAction() {
-      if (!undoSnapshot) return;
-      transactions = JSON.parse(undoSnapshot);
-      undoSnapshot = null;
+      if (undoSnapshot === null) return;
+      try {
+        transactions = JSON.parse(undoSnapshot);
+      } catch (e) {
+        clearUndoState();
+        return;
+      }
+      // Azzera subito lo snapshot e nasconde immediatamente il tasto Annulla
+      clearUndoState('Operazione annullata');
       localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-      hideToast();
       renderAll();
       if (document.getElementById('txModal').classList.contains('open')) {
         renderSettlementList();
       }
-      showToast('Operazione annullata', false);
     }
 
     function formatCurrency(val) {
@@ -1295,6 +1376,9 @@
       return (str || '').trim().replace(/\s+/g, ' ');
     }
 
+    // Saldo netto per persona:
+    // + positivo = credito da ricevere (tu hai anticipato soldi)
+    // - negativo = debito da restituire (hanno anticipato soldi a te)
     function getPeopleBalances() {
       const map = new Map();
       transactions.forEach(tx => {
@@ -1302,22 +1386,15 @@
         const clean = normalizeName(tx.person || 'Senza nome');
         const key = clean.toLowerCase();
         if (!map.has(key)) {
-          map.set(key, { name: clean, net: 0, advancedByMe: 0, borrowedByMe: 0 });
+          map.set(key, { name: clean, net: 0 });
         }
         const item = map.get(key);
         item.name = clean;
         const amt = Number(tx.amount) || 0;
-        if (tx.type === 'advance') {
-          item.net += amt;
-          item.advancedByMe += amt;
-        } else if (tx.type === 'repay_in') {
-          item.net -= amt;
-        } else if (tx.type === 'borrowed') {
-          item.net -= amt;
-          item.borrowedByMe += amt;
-        } else if (tx.type === 'repay_out') {
-          item.net += amt;
-        }
+        if (tx.type === 'advance') item.net += amt;
+        else if (tx.type === 'repay_in') item.net -= amt;
+        else if (tx.type === 'borrowed') item.net -= amt;
+        else if (tx.type === 'repay_out') item.net += amt;
       });
       return Array.from(map.values()).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
     }
@@ -1331,7 +1408,7 @@
 
       const currentYm = new Date().toISOString().slice(0, 7);
       const monthExp = transactions
-        .filter(tx => tx.type === 'expense' && tx.date.startsWith(currentYm))
+        .filter(tx => tx.type === 'expense' && tx.date && tx.date.startsWith(currentYm))
         .reduce((acc, tx) => acc + Number(tx.amount), 0);
 
       document.getElementById('totalCreditsVal').textContent = formatCurrency(totalCredits);
@@ -1372,7 +1449,7 @@
         badge = '✓';
         title = `Restituzione da ${tx.person}`;
         amountStr = `−${formatCurrency(tx.amount)}`;
-        sub = `${formatDateIT(tx.date)} • Credito saldato${tx.note ? ' • ' + tx.note : ''}`;
+        sub = `${formatDateIT(tx.date)} • Credito incassato${tx.note ? ' • ' + tx.note : ''}`;
       } else if (tx.type === 'repay_out') {
         badge = '✓';
         title = `Hai restituito a ${tx.person}`;
@@ -1395,7 +1472,7 @@
         </div>
         <div class="tx-right">
           <div class="tx-amount">${amountStr}</div>
-          <button class="del-btn" onclick="deleteTransaction('${tx.id}')" aria-label="Elimina">🗑️</button>
+          <button type="button" class="del-btn" onclick="deleteTransaction('${tx.id}')" aria-label="Elimina movimento" title="Elimina">🗑️</button>
         </div>
       `;
       return div;
@@ -1404,7 +1481,9 @@
     function renderRecentList() {
       const box = document.getElementById('recentTxList');
       box.innerHTML = '';
-      const list = [...transactions].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).slice(0, 5);
+      const list = [...transactions]
+        .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
+        .slice(0, 5);
       if (list.length === 0) {
         box.innerHTML = '<div class="empty-state">Nessun movimento registrato. Usa i pulsanti qui sopra per iniziare.</div>';
         return;
@@ -1416,7 +1495,7 @@
       const box = document.getElementById('peopleList');
       box.innerHTML = '';
       if (people.length === 0) {
-        box.innerHTML = '<div class="empty-state">Nessuna persona registrata. Tocca <strong>Anticipa soldi</strong> o <strong>Qualcuno ti ha anticipato soldi</strong> nella Home.</div>';
+        box.innerHTML = '<div class="empty-state">Nessuna persona registrata. Registra un anticipo fatto o ricevuto nella Home.</div>';
         return;
       }
 
@@ -1426,7 +1505,7 @@
         const isCredit = p.net > 0.005;
         const isDebt = p.net < -0.005;
         const statusClass = isCredit ? 'bal-credit' : isDebt ? 'bal-debt' : 'bal-settled';
-        const statusText = isCredit ? 'Deve restituirti' : isDebt ? 'Devi restituire' : 'Posizione saldata';
+        const statusText = isCredit ? 'Deve restituirti' : isDebt ? 'Devi restituire' : 'Posizione in pari';
         const repayDir = isDebt ? 'repay_out' : 'repay_in';
 
         card.innerHTML = `
@@ -1440,12 +1519,12 @@
             </div>
             <div class="person-balance ${statusClass}">
               <strong>${formatCurrency(Math.abs(p.net))}</strong>
-              <span class="person-meta">${isCredit ? 'Credito' : isDebt ? 'Debito' : 'In pari'}</span>
+              <span class="person-meta">${isCredit ? 'Credito' : isDebt ? 'Debito' : 'Saldato'}</span>
             </div>
           </div>
           <div class="person-actions">
-            <button class="mini-btn btn-credit" onclick="openTxModal('advance', '${escapeAttr(p.name)}')">↗ Anticipa</button>
-            <button class="mini-btn btn-repay" onclick="openTxModal('repay', '${escapeAttr(p.name)}', ${Math.abs(p.net).toFixed(2)}, '${repayDir}')">✓ Salda / Restituisci</button>
+            <button type="button" class="mini-btn btn-credit" onclick="openTxModal('advance', '${escapeAttr(p.name)}')">↗ Anticipa</button>
+            <button type="button" class="mini-btn btn-repay" onclick="openTxModal('repay', '${escapeAttr(p.name)}', '${Math.abs(p.net).toFixed(2)}', '${repayDir}')">✓ Salda / Restituisci</button>
           </div>
         `;
         box.appendChild(card);
@@ -1453,6 +1532,7 @@
     }
 
     function renderCharts(people, currentYm) {
+      // 1. Grafico a barre ultimi 6 mesi (SVG nativo)
       const monthlyBox = document.getElementById('monthlyChartContainer');
       const months = [];
       const now = new Date();
@@ -1486,17 +1566,18 @@
       });
 
       monthlyBox.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;" role="img" aria-label="Grafico ultimi 6 mesi">
           <line x1="0" y1="${chartH}" x2="${w}" y2="${chartH}" stroke="#cbd5e1" stroke-width="1" />
           ${barsSvg}
         </svg>
       `;
 
+      // 2. Spese del mese corrente per categoria
       const catBox = document.getElementById('categoryChartContainer');
       document.getElementById('catChartSubtitle').textContent = `Ripartizione di ${formatMonthLabel(currentYm)}`;
       const monthExpenses = transactions.filter(t => t.type === 'expense' && t.date.startsWith(currentYm));
       if (monthExpenses.length === 0) {
-        catBox.innerHTML = '<div class="empty-state">Nessuna spesa registrata in questo mese.</div>';
+        catBox.innerHTML = '<div class="empty-state">Nessuna spesa personale registrata nel mese corrente.</div>';
       } else {
         const catMap = new Map();
         monthExpenses.forEach(t => {
@@ -1523,6 +1604,7 @@
         catBox.innerHTML = html;
       }
 
+      // 3. Posizioni aperte per persona
       const pplChartBox = document.getElementById('peopleChartContainer');
       const activePeople = people.filter(p => Math.abs(p.net) > 0.005);
       if (activePeople.length === 0) {
@@ -1581,17 +1663,27 @@
     }
 
     function switchView(target) {
-      hideToast();
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById(`view-${target}`).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.target === target);
       });
+      document.getElementById('mainScrollArea').scrollTop = 0;
+    }
+
+    function showFormError(msg) {
+      const box = document.getElementById('formErrorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function hideFormError() {
+      document.getElementById('formErrorBox').style.display = 'none';
     }
 
     function openTxModal(mode = 'advance', person = '', amount = '', repayDir = 'repay_out') {
-      hideToast();
       currentMode = mode;
+      hideFormError();
       document.getElementById('txForm').reset();
       document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
 
@@ -1668,7 +1760,7 @@
       });
 
       if (matchedPeople.length === 0 && matchedTxs.length === 0) {
-        box.innerHTML = '<div style="font-size:12.5px; color:#64748b; padding:6px;">Nessun anticipo aperto trovato. Puoi comunque compilare i campi qui sotto.</div>';
+        box.innerHTML = '<div style="font-size:12.5px; color:#64748b; padding:6px;">Nessun anticipo aperto trovato. Compila i campi qui sotto per registrare manualmente.</div>';
         return;
       }
 
@@ -1690,7 +1782,7 @@
         box.appendChild(row);
       });
 
-      matchedTxs.slice(0, 6).forEach(tx => {
+      matchedTxs.slice(0, 8).forEach(tx => {
         const row = document.createElement('div');
         row.className = 'settle-item';
         row.style.background = '#f8fafc';
@@ -1750,15 +1842,18 @@
 
     document.getElementById('txForm').addEventListener('submit', function(e) {
       e.preventDefault();
+      hideFormError();
+
       const amount = parseFloat(document.getElementById('amountInput').value);
       if (isNaN(amount) || amount <= 0) {
-        alert('Inserisci un importo valido.');
+        showFormError('Inserisci un importo valido maggiore di 0 €.');
+        document.getElementById('amountInput').focus();
         return;
       }
 
       const person = normalizeName(document.getElementById('personInput').value);
       if (currentMode !== 'expense' && !person) {
-        alert('Inserisci il nome della persona.');
+        showFormError('Inserisci il nome della persona.');
         document.getElementById('personInput').focus();
         return;
       }
@@ -1784,6 +1879,7 @@
         createdAt: new Date().toISOString()
       });
 
+      selectedMonth = date.slice(0, 7);
       closeTxModal();
       saveData(snapshot, 'Movimento salvato');
     });
@@ -1839,7 +1935,7 @@
       const people = getPeopleBalances().filter(p => Math.abs(p.net) > 0.005);
       let text = '📊 *Gestione dei Soldi — Riepilogo*\n\n';
       if (people.length === 0) {
-        text += 'Nessuna posizione aperta.';
+        text += 'Nessuna posizione aperta al momento.';
       } else {
         people.forEach(p => {
           text += p.net > 0
@@ -1847,9 +1943,14 @@
             : `• *${p.name}*: devi restituire ${formatCurrency(Math.abs(p.net))}\n`;
         });
       }
-      navigator.clipboard?.writeText(text);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
       closeSettingsModal();
-      showToast('Riepilogo copiato', false);
+      updateHeaderUndoUI('Riepilogo copiato negli appunti');
     }
 
     function exportCSV() {
@@ -1857,7 +1958,7 @@
       transactions.forEach(t => {
         rows.push([t.date, t.type, t.person || '', t.category || '', String(t.amount).replace('.', ','), t.note || '']);
       });
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
       downloadFile(csv, `Gestione_Soldi_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
       closeSettingsModal();
     }
@@ -1877,11 +1978,11 @@
           if (Array.isArray(parsed)) {
             const snapshot = JSON.stringify(transactions);
             transactions = parsed;
-            saveData(snapshot, 'Backup ripristinato');
+            saveData(snapshot, 'Backup JSON ripristinato');
             closeSettingsModal();
           }
         } catch (err) {
-          alert('File JSON non valido.');
+          updateHeaderUndoUI('File JSON non valido');
         }
       };
       reader.readAsText(file);
