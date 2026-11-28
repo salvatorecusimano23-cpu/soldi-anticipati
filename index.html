@@ -1694,6 +1694,7 @@
     // Chiave localStorage v4: avvio completamente vuoto (0,00 € e zero movimenti precompilati)
     const STORAGE_KEY = 'gestione_soldi_v4';
     const INSTALL_DISMISSED_KEY = 'gestione_soldi_install_seen';
+    const APK_DOWNLOAD_URL = 'https://github.com/salvatorecusimano23-cpu/soldi-anticipati/releases/latest/download/app-release.apk';
     const DEFAULT_SUBTITLE = 'Entrate, uscite, crediti e anticipi';
 
     let deferredInstallPrompt = null;
@@ -2660,30 +2661,23 @@
         window.navigator.standalone === true;
     }
 
-    // Genera e avvia subito il download fisico dell'app standalone sul cellulare
-    function triggerDirectAppFileDownload() {
+    // Avvia il download diretto dell'APK Android (mai un file .html)
+    function triggerApkDownload() {
       try {
-        const cleanDoc = document.documentElement.cloneNode(true);
-        const bannerInClone = cleanDoc.querySelector('#installAppBanner');
-        if (bannerInClone) bannerInClone.setAttribute('hidden', '');
-        const modalInClone = cleanDoc.querySelector('#installModal');
-        if (modalInClone) modalInClone.classList.remove('open');
-
-        const fullHtml = '<!DOCTYPE html>\n' + cleanDoc.outerHTML;
-        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Gestione-dei-Soldi.html';
+        a.href = APK_DOWNLOAD_URL;
+        a.setAttribute('download', 'Gestione-dei-Soldi.apk');
+        a.rel = 'noopener noreferrer';
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          if (a.parentNode) document.body.removeChild(a);
         }, 1500);
-        updateHeaderUndoUI('Download avviato sul dispositivo');
-      } catch (e) {}
+        updateHeaderUndoUI('Download APK avviato');
+      } catch (e) {
+        window.location.href = APK_DOWNLOAD_URL;
+      }
     }
 
     function initInstallBanner() {
@@ -2704,13 +2698,15 @@
       const androidCard = document.getElementById('androidInstallCard');
 
       if (ios) {
-        if (titleEl) titleEl.textContent = 'Scarica / Aggiungi su iPhone';
-        if (subEl) subEl.textContent = 'Tocca Installa per salvare subito l\'app sul tuo iPhone';
+        if (titleEl) titleEl.textContent = 'Installa l\'app su iPhone';
+        if (subEl) subEl.textContent = 'Tocca Installa per vedere i passaggi su Safari (no App Store)';
         if (androidCard) androidCard.style.display = 'none';
+        if (iosCard) iosCard.style.display = 'block';
       } else {
-        if (titleEl) titleEl.textContent = 'Installa l\'app sul telefono';
-        if (subEl) subEl.textContent = 'Tocca Installa per scaricare e salvare l\'app sul cellulare';
+        if (titleEl) titleEl.textContent = 'Scarica l\'app Android (.APK)';
+        if (subEl) subEl.textContent = 'Tocca Installa per scaricare l\'app sul tuo cellulare';
         if (iosCard) iosCard.style.display = 'none';
+        if (androidCard) androidCard.style.display = 'block';
       }
     }
 
@@ -2730,19 +2726,21 @@
     });
 
     // Al clic sul bottone "Installa":
-    // 1) Se Chrome ha pronto il popup nativo PWA, lancia subito l'installazione di sistema.
-    // 2) Altrimenti (iPhone Safari, browser in-app WhatsApp, ecc.) avvia SUBITO il download diretto del file app sul telefono!
+    // - Se Chrome ha pronto il popup nativo PWA, installa subito l'app.
+    // - Su iPhone apre la guida Safari (iOS non consente il download diretto di app da browser).
+    // - Su Android avvia il download dell'APK (ricorda di pubblicare la Release su GitHub).
     async function triggerAppInstall() {
       if (deferredInstallPrompt) {
         await runNativeInstallPrompt();
         return;
       }
 
-      triggerDirectAppFileDownload();
-
       if (isIosDevice()) {
         document.getElementById('installModal').classList.add('open');
+        return;
       }
+
+      triggerApkDownload();
     }
 
     async function runNativeInstallPrompt() {
