@@ -1623,7 +1623,7 @@
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
         Tutti i movimenti sono salvati automaticamente nella memoria locale del dispositivo e restano disponibili anche offline.
       </p>
-      <button type="button" class="settings-item" onclick="closeSettingsModal(); triggerAppInstall();">
+      <button type="button" id="settingsInstallItem" class="settings-item" onclick="closeSettingsModal(); triggerAppInstall();">
         <span>📲 Installa app su iPhone / Android</span>
         <span>→</span>
       </button>
@@ -2657,8 +2657,13 @@
     }
 
     function isAppInstalledStandalone() {
-      return window.matchMedia('(display-mode: standalone)').matches ||
+      const isPwaStandalone = window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true;
+      const isNativeApk = Boolean(window.Capacitor) ||
+        window.location.protocol === 'capacitor:' ||
+        window.location.protocol === 'file:' ||
+        /; wv\)/i.test(navigator.userAgent);
+      return isPwaStandalone || isNativeApk;
     }
 
     // Avvia il download diretto dell'APK Android (mai un file .html)
@@ -2693,10 +2698,12 @@
     function initInstallBanner() {
       setupPwaManifestAndSw();
       const banner = document.getElementById('installAppBanner');
+      const settingsInstall = document.getElementById('settingsInstallItem');
       if (!banner) return;
 
       if (isAppInstalledStandalone()) {
         banner.hidden = true;
+        if (settingsInstall) settingsInstall.style.display = 'none';
         return;
       }
 
