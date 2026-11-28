@@ -9,9 +9,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - name: Scarica file del repository
+        uses: actions/checkout@v6
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -22,9 +23,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installa dipendenze e sincronizza Capacitor
+      - name: Inizializza Capacitor e crea progetto Android
         run: |
-          npm ci
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "ContoChiaro" "com.contochiaro.app" --web-dir www
+          npx cap add android
           npx cap sync android
 
       - name: Compila APK Debug
