@@ -1680,9 +1680,9 @@
       <div class="install-step-card" id="androidInstallCard">
         <h4>🤖 Su Android (con Chrome)</h4>
         <ol>
-          <li>Tocca i <strong>3 puntini (⋮)</strong> in alto a destra nel browser Chrome.</li>
-          <li>Seleziona <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.</li>
-          <li>Conferma toccando <strong>Installa</strong>.</li>
+          <li>Il download del file <strong>.apk</strong> è partito: abbassa la tendina delle notifiche in alto oppure apri la cartella <strong>Download</strong> del telefono.</li>
+          <li>Tocca il file scaricato e conferma su <strong>Installa</strong> (se richiesto, consenti l'installazione da Chrome).</li>
+          <li>Una volta installata, troverai l'icona <strong>Gestione dei Soldi</strong> tra le tue app.</li>
         </ol>
       </div>
 
@@ -2674,9 +2674,19 @@
         setTimeout(() => {
           if (a.parentNode) document.body.removeChild(a);
         }, 1500);
-        updateHeaderUndoUI('Download APK avviato');
+        updateHeaderUndoUI('APK scaricato: aprilo dai Download');
       } catch (e) {
         window.location.href = APK_DOWNLOAD_URL;
+      }
+
+      if (!isIosDevice()) {
+        const iosCard = document.getElementById('iosInstallCard');
+        const androidCard = document.getElementById('androidInstallCard');
+        const nativeRow = document.getElementById('nativeInstallPromptRow');
+        if (nativeRow) nativeRow.style.display = 'none';
+        if (iosCard) iosCard.style.display = 'none';
+        if (androidCard) androidCard.style.display = 'block';
+        document.getElementById('installModal').classList.add('open');
       }
     }
 
