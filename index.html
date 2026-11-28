@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Gestione Soldi" />
+  <link id="dynamicManifest" rel="manifest" />
   <title>Gestione dei Soldi</title>
   <style>
     /* ==========================================================================
@@ -1340,8 +1341,8 @@
           <div class="install-banner-left">
             <div class="install-banner-icon" aria-hidden="true">📲</div>
             <div>
-              <strong>Installa l'app sul telefono</strong>
-              <span>Aggiungila alla Home: si aggiorna da sola e funziona offline</span>
+              <strong id="installBannerTitle">Installa l'app sul telefono</strong>
+              <span id="installBannerSub">Aggiungila alla Home: si aggiorna da sola e funziona offline</span>
             </div>
           </div>
           <button type="button" class="install-cta-btn" id="installAppBtn" onclick="triggerAppInstall()">
@@ -1662,11 +1663,11 @@
 
       <div id="nativeInstallPromptRow" style="display:none; margin-bottom:12px;">
         <button type="button" class="submit-btn" style="background:#2563eb;" onclick="runNativeInstallPrompt()">
-          ✓ Conferma installazione immediata
+          ✓ Installa subito sull'apparecchio
         </button>
       </div>
 
-      <div class="install-step-card">
+      <div class="install-step-card" id="iosInstallCard">
         <h4>🍎 Su iPhone (con Safari)</h4>
         <ol>
           <li>Assicurati di aver aperto il link con <strong>Safari</strong> (non dentro WhatsApp).</li>
@@ -1676,22 +1677,23 @@
         </ol>
       </div>
 
-      <div class="install-step-card">
+      <div class="install-step-card" id="androidInstallCard">
         <h4>🤖 Su Android (con Chrome)</h4>
         <ol>
           <li>Tocca i <strong>3 puntini (⋮)</strong> in alto a destra nel browser Chrome.</li>
-          <li>Seleziona <strong>Aggiungi a schermata Home</strong> oppure <strong>Installa app</strong>.</li>
-          <li>Conferma toccando <strong>Installa</strong> o <strong>Aggiungi</strong>.</li>
+          <li>Seleziona <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.</li>
+          <li>Conferma toccando <strong>Installa</strong>.</li>
         </ol>
       </div>
 
-      <button type="button" class="submit-btn" onclick="closeInstallModal()">Ho capito</button>
+      <button type="button" class="submit-btn" onclick="dismissInstallModal()">Ho capito</button>
     </div>
   </div>
 
   <script>
     // Chiave localStorage v4: avvio completamente vuoto (0,00 € e zero movimenti precompilati)
     const STORAGE_KEY = 'gestione_soldi_v4';
+    const INSTALL_DISMISSED_KEY = 'gestione_soldi_install_seen';
     const DEFAULT_SUBTITLE = 'Entrate, uscite, crediti e anticipi';
 
     let deferredInstallPrompt = null;
@@ -1957,679 +1959,89 @@
     // =========================================================================
     // SMART COACH OFFLINE: ANALISI E CONSIGLI SU ENTRATE, USCITE E CREDITI
     // =========================================================================
-    function renderSmartCoach(people, currentYm, monthInc, monthExp, totalCredits, totalDebts) {
-      const listEl = document.getElementById('smartCoachList');
-      const netEl = document.getElementById('kpiNetCashflow');
-      const rateEl = document.getElementById('kpiSavingsRate');
-      const badgeEl = document.getElementById('coachStatusBadge');
-      const homeBanner = document.getElementById('homeCoachBanner');
-      const homeTitle = document.getElementById('homeCoachTitle');
-      const homeText = document.getElementById('homeCoachText');
+    // PWA MANIFEST DINAMICO, SERVICE WORKER E AUTO-PROMPT INSTALLAZIONE
+    // =========================================================================
+    function setupPwaManifestAndSw() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><path d="M380 170v-50a24 24 0 0 0-24-24H136a40 40 0 0 0 0 80h260a24 24 0 0 1 24 24v72h-64a40 40 0 0 0 0 80h64a24 24 0 0 0 24-24v-40a24 24 0 0 0-24-24" fill="none" stroke="#38bdf8" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><path d="M96 136v240a40 40 0 0 0 40 40h260a24 24 0 0 0 24-24v-72" fill="none" stroke="#10b981" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifestObj = {
+          name: 'Gestione dei Soldi',
+          short_name: 'Gestione Soldi',
+          description: 'Entrate, uscite, crediti e anticipi personali',
+          start_url: window.location.href.split('#')[0],
+          scope: './',
+          display: 'standalone',
+          background_color: '#f1f5f9',
+          theme_color: '#0f172a',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestEl = document.getElementById('dynamicManifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
 
-      const netCash = monthInc - monthExp;
-      netEl.textContent = (netCash >= 0 ? '+' : '') + formatCurrency(netCash);
-      netEl.style.color = netCash >= 0 ? '#047857' : '#be123c';
-
-      if (monthInc > 0) {
-        const rate = Math.round(((monthInc - monthExp) / monthInc) * 100);
-        rateEl.textContent = `${rate}%`;
-        rateEl.style.color = rate >= 20 ? '#047857' : rate >= 0 ? '#b45309' : '#be123c';
-      } else {
-        rateEl.textContent = 'N/D';
-        rateEl.style.color = '#475569';
-      }
-
-      if (transactions.length === 0) {
-        badgeEl.textContent = 'In attesa dati';
-        homeBanner.hidden = true;
-        listEl.innerHTML = `
-          <div class="advice-item adv-info">
-            <div class="advice-title">Inizia registrando entrate e uscite</div>
-            <div class="advice-body">Aggiungi almeno un'entrata mensile (es. stipendio) e le tue uscite nella Home: qui compariranno automaticamente consigli personalizzati sul risparmio, sulle categorie di spesa da ottimizzare e sui crediti da recuperare.</div>
-          </div>
-        `;
-        return;
-      }
-
-      const advices = [];
-
-      // 1. Analisi Entrate vs Uscite (Tasso di risparmio e Cashflow)
-      if (monthInc === 0 && monthExp > 0) {
-        advices.push({
-          tone: 'adv-warn',
-          title: 'Registra le tue entrate del mese',
-          body: `Hai registrato ${formatCurrency(monthExp)} di uscite ma nessuna entrata in ${formatMonthLabel(currentYm)}. Inserisci stipendio o altre entrate per calcolare il tuo margine reale di risparmio.`,
-          ctaLabel: '+ Aggiungi entrata',
-          ctaAction: "openTxModal('income')"
-        });
-      } else if (monthInc > 0) {
-        const savingsRate = ((monthInc - monthExp) / monthInc) * 100;
-        if (netCash < 0) {
-          advices.push({
-            tone: 'adv-alert',
-            title: 'Uscite superiori alle entrate',
-            body: `Questo mese stai spendendo ${formatCurrency(Math.abs(netCash))} in più rispetto alle entrate (${formatCurrency(monthInc)}). Riduci le spese non essenziali o recupera i crediti aperti per riportare il bilancio in attivo.`
-          });
-        } else if (savingsRate < 15) {
-          const targetSave = monthInc * 0.2;
-          const gap = Math.max(0, targetSave - netCash);
-          advices.push({
-            tone: 'adv-warn',
-            title: `Margine di risparmio basso (${Math.round(savingsRate)}%)`,
-            body: `Il tuo saldo netto è +${formatCurrency(netCash)}. Per raggiungere la soglia consigliata del 20% (${formatCurrency(targetSave)}/mese), prova a liberare altri ${formatCurrency(gap)} tra uscite variabili ed entrate extra.`
-          });
-        } else {
-          advices.push({
-            tone: 'adv-good',
-            title: `Ottimo ritmo di risparmio (${Math.round(savingsRate)}%)`,
-            body: `Stai trattenendo +${formatCurrency(netCash)} questo mese (${formatCurrency(monthInc)} di entrate contro ${formatCurrency(monthExp)} di uscite). Continua così per consolidare il tuo fondo personale.`
-          });
-        }
-      }
-
-      // 2. Categoria di spesa principale & simulazione risparmio 15%
-      const monthExpenses = transactions.filter(t => t.type === 'expense' && t.date.startsWith(currentYm));
-      if (monthExpenses.length > 0) {
-        const catMap = new Map();
-        monthExpenses.forEach(t => {
-          const c = t.category || 'Spesa personale';
-          catMap.set(c, (catMap.get(c) || 0) + Number(t.amount));
-        });
-        const sortedCats = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]);
-        const [topCat, topVal] = sortedCats[0];
-        const sharePct = Math.round((topVal / monthExp) * 100);
-        const save15 = topVal * 0.15;
-        advices.push({
-          tone: sharePct >= 45 ? 'adv-warn' : 'adv-info',
-          title: `Voce principale: ${escapeHtml(topCat)} (${sharePct}%)`,
-          body: `Assorbe ${formatCurrency(topVal)} delle uscite del mese. Riducendo questa categoria del 15% risparmieresti ${formatCurrency(save15)} al mese (${formatCurrency(save15 * 12)} l'anno).`
-        });
-      }
-
-      // 3. Ritmo di spesa giornaliero e proiezione fine mese
-      if (monthExp > 0) {
-        const now = new Date();
-        const [y, m] = currentYm.split('-').map(Number);
-        const daysInMonth = new Date(y, m, 0).getDate();
-        const isCurrentMonth = now.getFullYear() === y && (now.getMonth() + 1) === m;
-        const elapsedDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
-        const dailyPace = monthExp / elapsedDays;
-        const projected = dailyPace * daysInMonth;
-
-        if (isCurrentMonth && elapsedDays < daysInMonth) {
-          const overBudget = monthInc > 0 && projected > monthInc;
-          advices.push({
-            tone: overBudget ? 'adv-alert' : 'adv-info',
-            title: `Ritmo di spesa: ${formatCurrency(dailyPace)}/giorno`,
-            body: overBudget
-              ? `Continuando a questo ritmo arriverai a circa ${formatCurrency(projected)} a fine mese, superando le entrate attuali (${formatCurrency(monthInc)}).`
-              : `Proiezione a fine mese: circa ${formatCurrency(projected)} su ${daysInMonth} giorni (${daysInMonth - elapsedDays} giorni rimanenti).`
-          });
-        }
-      }
-
-      // 4. Crediti aperti da incassare (potenzia le entrate immediate)
-      const openCredits = people.filter(p => p.net > 0.005);
-      if (openCredits.length > 0) {
-        const topDebtor = openCredits[0];
-        advices.push({
-          tone: 'adv-info',
-          title: `Liquidità da recuperare: ${formatCurrency(totalCredits)}`,
-          body: `Hai crediti aperti con ${openCredits.length === 1 ? '1 persona' : openCredits.length + ' persone'} (posizione principale: ${escapeHtml(topDebtor.name)} con ${formatCurrency(topDebtor.net)}). Incassarli migliora subito la tua liquidità.`,
-          ctaLabel: `Incassa da ${escapeHtml(topDebtor.name)}`,
-          ctaAction: `openTxModal('repay', '${escapeAttr(topDebtor.name)}', '${topDebtor.net.toFixed(2)}', 'repay_in')`
-        });
-      }
-
-      // 5. Priorità saldi debiti (soldi che altri ti hanno anticipato)
-      const openDebts = people.filter(p => p.net < -0.005);
-      if (openDebts.length > 0) {
-        const topCreditor = openDebts[0];
-        const absDebt = Math.abs(topCreditor.net);
-        advices.push({
-          tone: 'adv-warn',
-          title: `Anticipi da restituire: ${formatCurrency(totalDebts)}`,
-          body: `Priorità a ${escapeHtml(topCreditor.name)} (${formatCurrency(absDebt)}). Accantona una quota dalle prossime entrate per chiudere la posizione.`,
-          ctaLabel: `Salda ${escapeHtml(topCreditor.name)}`,
-          ctaAction: `openTxModal('repay', '${escapeAttr(topCreditor.name)}', '${absDebt.toFixed(2)}', 'repay_out')`
-        });
-      }
-
-      badgeEl.textContent = `${advices.length} ${advices.length === 1 ? 'analisi' : 'analisi'}`;
-      listEl.innerHTML = advices.map(a => `
-        <div class="advice-item ${a.tone}">
-          <div class="advice-title">${a.title}</div>
-          <div class="advice-body">${a.body}</div>
-          ${a.ctaLabel ? `<button type="button" class="advice-cta" onclick="${a.ctaAction}">${a.ctaLabel}</button>` : ''}
-        </div>
-      `).join('');
-
-      // Aggiorna anche il banner rapido nella Home con il primo consiglio prioritario
-      if (advices.length > 0) {
-        homeBanner.hidden = false;
-        homeTitle.textContent = advices[0].title;
-        homeText.textContent = advices[0].body;
-      } else {
-        homeBanner.hidden = true;
-      }
-    }
-
-    function renderCharts(people, currentYm) {
-      // 1. Grafico a barre ultimi 6 mesi (Entrate, Uscite, Anticipi fatti)
-      const monthlyBox = document.getElementById('monthlyChartContainer');
-      const months = [];
-      const now = new Date();
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = d.toLocaleDateString('it-IT', { month: 'short' });
-        const inc = transactions.filter(t => t.type === 'income' && t.date.startsWith(ym)).reduce((s, t) => s + Number(t.amount), 0);
-        const exp = transactions.filter(t => t.type === 'expense' && t.date.startsWith(ym)).reduce((s, t) => s + Number(t.amount), 0);
-        const adv = transactions.filter(t => t.type === 'advance' && t.date.startsWith(ym)).reduce((s, t) => s + Number(t.amount), 0);
-        months.push({ label, inc, exp, adv });
-      }
-
-      const maxVal = Math.max(10, ...months.flatMap(m => [m.inc, m.exp, m.adv]));
-      const w = 320, h = 150, padB = 24, chartH = h - padB;
-      const groupW = w / 6;
-
-      let barsSvg = '';
-      months.forEach((m, idx) => {
-        const x0 = idx * groupW + 8;
-        const bw = 10;
-        const hInc = (m.inc / maxVal) * (chartH - 12);
-        const hExp = (m.exp / maxVal) * (chartH - 12);
-        const hAdv = (m.adv / maxVal) * (chartH - 12);
-        barsSvg += `
-          <rect x="${x0}" y="${chartH - hInc}" width="${bw}" height="${Math.max(2, hInc)}" rx="2" fill="#0d9488" />
-          <rect x="${x0 + bw + 2}" y="${chartH - hExp}" width="${bw}" height="${Math.max(2, hExp)}" rx="2" fill="#be123c" />
-          <rect x="${x0 + (bw + 2) * 2}" y="${chartH - hAdv}" width="${bw}" height="${Math.max(2, hAdv)}" rx="2" fill="#047857" />
-          <text x="${x0 + 16}" y="${h - 6}" text-anchor="middle" font-size="11" fill="#475569" font-weight="700">${m.label}</text>
-        `;
-      });
-
-      monthlyBox.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;" role="img" aria-label="Grafico entrate, uscite e anticipi ultimi 6 mesi">
-          <line x1="0" y1="${chartH}" x2="${w}" y2="${chartH}" stroke="#cbd5e1" stroke-width="1" />
-          ${barsSvg}
-        </svg>
-      `;
-
-      // 2. Spese del mese corrente per categoria
-      const catBox = document.getElementById('categoryChartContainer');
-      document.getElementById('catChartSubtitle').textContent = `Ripartizione di ${formatMonthLabel(currentYm)}`;
-      const monthExpenses = transactions.filter(t => t.type === 'expense' && t.date.startsWith(currentYm));
-      if (monthExpenses.length === 0) {
-        catBox.innerHTML = '<div class="empty-state">Nessuna spesa personale registrata nel mese corrente.</div>';
-      } else {
-        const catMap = new Map();
-        monthExpenses.forEach(t => {
-          const c = t.category || 'Altro';
-          catMap.set(c, (catMap.get(c) || 0) + Number(t.amount));
-        });
-        const totalExp = monthExpenses.reduce((s, t) => s + Number(t.amount), 0);
-        const colors = ['#be123c', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2'];
-        let html = '';
-        Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]).forEach(([cat, val], i) => {
-          const pct = Math.round((val / totalExp) * 100);
-          html += `
-            <div class="bar-row">
-              <div class="bar-row-top">
-                <span>${escapeHtml(cat)} (${pct}%)</span>
-                <span>${formatCurrency(val)}</span>
-              </div>
-              <div class="bar-track">
-                <div class="bar-fill" style="width:${pct}%; background:${colors[i % colors.length]};"></div>
-              </div>
-            </div>
+        if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+          const swCode = `
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', e => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
           `;
-        });
-        catBox.innerHTML = html;
-      }
-
-      // 3. Posizioni aperte per persona
-      const pplChartBox = document.getElementById('peopleChartContainer');
-      const activePeople = people.filter(p => Math.abs(p.net) > 0.005);
-      if (activePeople.length === 0) {
-        pplChartBox.innerHTML = '<div class="empty-state">Nessun credito o debito aperto al momento.</div>';
-      } else {
-        const maxNet = Math.max(...activePeople.map(p => Math.abs(p.net)));
-        let html = '';
-        activePeople.forEach(p => {
-          const pct = Math.round((Math.abs(p.net) / maxNet) * 100);
-          const color = p.net > 0 ? '#047857' : '#b45309';
-          const tag = p.net > 0 ? 'Deve darti' : 'Devi dare';
-          html += `
-            <div class="bar-row">
-              <div class="bar-row-top">
-                <span>${escapeHtml(p.name)} <small style="color:#64748b;">(${tag})</small></span>
-                <span style="color:${color};">${formatCurrency(Math.abs(p.net))}</span>
-              </div>
-              <div class="bar-track">
-                <div class="bar-fill" style="width:${pct}%; background:${color};"></div>
-              </div>
-            </div>
-          `;
-        });
-        pplChartBox.innerHTML = html;
-      }
-    }
-
-    function renderHistoryList() {
-      document.getElementById('currentMonthLabel').textContent = showAllMonths
-        ? 'Tutti i mesi'
-        : formatMonthLabel(selectedMonth);
-
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const box = document.getElementById('historyTxList');
-      box.innerHTML = '';
-
-      const filtered = transactions
-        .filter(tx => {
-          if (!showAllMonths && !tx.date.startsWith(selectedMonth)) return false;
-          if (activeFilter === 'repay') {
-            if (tx.type !== 'repay_in' && tx.type !== 'repay_out') return false;
-          } else if (activeFilter !== 'all' && activeFilter !== 'all_time' && tx.type !== activeFilter) {
-            return false;
-          }
-          if (!query) return true;
-          const hay = `${tx.person || ''} ${tx.category || ''} ${tx.note || ''} ${tx.amount}`.toLowerCase();
-          return hay.includes(query);
-        })
-        .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
-
-      if (filtered.length === 0) {
-        box.innerHTML = '<div class="empty-state">Nessun movimento trovato per i filtri selezionati.</div>';
-        return;
-      }
-      filtered.forEach(tx => box.appendChild(createTxElement(tx)));
-    }
-
-    function switchView(target) {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.getElementById(`view-${target}`).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.target === target);
-      });
-      document.getElementById('mainScrollArea').scrollTop = 0;
-    }
-
-    function showFormError(msg) {
-      const box = document.getElementById('formErrorBox');
-      box.textContent = msg;
-      box.style.display = 'block';
-    }
-
-    function hideFormError() {
-      document.getElementById('formErrorBox').style.display = 'none';
-    }
-
-    function openTxModal(mode = 'advance', person = '', amount = '', repayDir = 'repay_out') {
-      currentMode = mode;
-      hideFormError();
-      document.getElementById('txForm').reset();
-      document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
-
-      const repaySearchSec = document.getElementById('repaySearchSection');
-      const repayDirGroup = document.getElementById('repayDirectionGroup');
-      const personGroup = document.getElementById('personFieldGroup');
-      const catGroup = document.getElementById('categoryFieldGroup');
-      const catLabel = document.getElementById('categoryFieldLabel');
-      const expChips = document.getElementById('expenseCategoryChips');
-      const incChips = document.getElementById('incomeCategoryChips');
-      const submitBtn = document.getElementById('submitTxBtn');
-      const title = document.getElementById('txModalTitle');
-
-      repaySearchSec.style.display = 'none';
-      repayDirGroup.style.display = 'none';
-      personGroup.style.display = 'block';
-      catGroup.style.display = 'none';
-      expChips.style.display = 'flex';
-      incChips.style.display = 'none';
-      submitBtn.className = 'submit-btn';
-
-      if (mode === 'income') {
-        title.textContent = 'Nuova entrata personale';
-        personGroup.style.display = 'none';
-        catGroup.style.display = 'block';
-        catLabel.textContent = 'Fonte / Categoria entrata';
-        document.getElementById('categoryInput').placeholder = 'Es. Stipendio, Rimborso, Bonus...';
-        expChips.style.display = 'none';
-        incChips.style.display = 'flex';
-        submitBtn.textContent = 'Salva entrata personale';
-        submitBtn.classList.add('bg-income');
-      } else if (mode === 'advance') {
-        title.textContent = 'Anticipa soldi a una persona';
-        submitBtn.textContent = 'Salva anticipo fatto';
-        submitBtn.classList.add('bg-credit');
-      } else if (mode === 'borrowed') {
-        title.textContent = 'Qualcuno ti ha anticipato soldi';
-        submitBtn.textContent = 'Registra anticipo ricevuto';
-        submitBtn.classList.add('bg-debt');
-      } else if (mode === 'repay') {
-        title.textContent = 'Restituzione / Salda posizione';
-        repaySearchSec.style.display = 'block';
-        repayDirGroup.style.display = 'block';
-        document.getElementById('repayDirectionSelect').value = repayDir;
-        document.getElementById('settleSearchInput').value = person || '';
-        renderSettlementList();
-        updateRepayButtonLabel();
-        submitBtn.classList.add('bg-repay');
-      } else if (mode === 'expense') {
-        title.textContent = 'Nuova uscita mensile';
-        personGroup.style.display = 'none';
-        catGroup.style.display = 'block';
-        catLabel.textContent = 'Categoria spesa';
-        document.getElementById('categoryInput').placeholder = 'Es. Spesa, Trasporti, Bollette, Svago...';
-        submitBtn.textContent = 'Salva uscita mensile';
-        submitBtn.classList.add('bg-expense');
-      }
-
-      if (person) document.getElementById('personInput').value = person;
-      if (amount) document.getElementById('amountInput').value = amount;
-      renderSavedPeopleChips();
-      document.getElementById('txModal').classList.add('open');
-    }
-
-    function closeTxModal() {
-      document.getElementById('txModal').classList.remove('open');
-    }
-
-    function updateRepayButtonLabel() {
-      const dir = document.getElementById('repayDirectionSelect').value;
-      const btn = document.getElementById('submitTxBtn');
-      btn.textContent = dir === 'repay_out'
-        ? 'Conferma restituzione effettuata (Salda)'
-        : 'Conferma restituzione ricevuta';
-    }
-
-    function renderSettlementList() {
-      const box = document.getElementById('settlementList');
-      const q = document.getElementById('settleSearchInput').value.trim().toLowerCase();
-      box.innerHTML = '';
-
-      const people = getPeopleBalances().filter(p => Math.abs(p.net) > 0.005);
-      const advanceTxs = transactions
-        .filter(t => t.type === 'borrowed' || t.type === 'advance')
-        .sort((a, b) => b.date.localeCompare(a.date));
-
-      const matchedPeople = people.filter(p => !q || p.name.toLowerCase().includes(q));
-      const matchedTxs = advanceTxs.filter(t => {
-        if (!q) return true;
-        return `${t.person} ${t.note || ''} ${t.amount}`.toLowerCase().includes(q);
-      });
-
-      if (matchedPeople.length === 0 && matchedTxs.length === 0) {
-        box.innerHTML = '<div style="font-size:12.5px; color:#64748b; padding:6px;">Nessun anticipo aperto trovato. Compila i campi qui sotto per registrare manualmente.</div>';
-        return;
-      }
-
-      matchedPeople.forEach(p => {
-        const isDebt = p.net < 0;
-        const absVal = Math.abs(p.net).toFixed(2);
-        const dir = isDebt ? 'repay_out' : 'repay_in';
-        const row = document.createElement('div');
-        row.className = 'settle-item';
-        row.innerHTML = `
-          <div class="settle-info">
-            <strong>${escapeHtml(p.name)} — ${formatCurrency(Math.abs(p.net))}</strong>
-            <span>${isDebt ? 'Ti ha anticipato questi soldi (Da restituire)' : 'Hai anticipato tu (Da ricevere)'}</span>
-          </div>
-          <div class="settle-btns">
-            <button type="button" class="s-btn salda" onclick="prefillSettlement('${escapeAttr(p.name)}', '${absVal}', '${dir}')">Salda tutto</button>
-          </div>
-        `;
-        box.appendChild(row);
-      });
-
-      matchedTxs.slice(0, 8).forEach(tx => {
-        const row = document.createElement('div');
-        row.className = 'settle-item';
-        row.style.background = '#f8fafc';
-        const label = tx.type === 'borrowed' ? `${tx.person} ti ha anticipato` : `Hai anticipato a ${tx.person}`;
-        const dir = tx.type === 'borrowed' ? 'repay_out' : 'repay_in';
-        row.innerHTML = `
-          <div class="settle-info">
-            <strong>${escapeHtml(label)} (${formatCurrency(tx.amount)})</strong>
-            <span>${formatDateIT(tx.date)}${tx.note ? ' • ' + escapeHtml(tx.note) : ''}</span>
-          </div>
-          <div class="settle-btns">
-            <button type="button" class="s-btn" onclick="prefillSettlement('${escapeAttr(tx.person)}', '${Number(tx.amount).toFixed(2)}', '${dir}')">Salda</button>
-            <button type="button" class="s-btn rimuovi" onclick="removeAdvanceEntry('${tx.id}')">Rimuovi</button>
-          </div>
-        `;
-        box.appendChild(row);
-      });
-    }
-
-    function prefillSettlement(person, amount, dir) {
-      document.getElementById('repayDirectionSelect').value = dir;
-      updateRepayButtonLabel();
-      document.getElementById('personInput').value = person;
-      document.getElementById('amountInput').value = amount;
-      document.getElementById('noteInput').value = 'Saldo posizione';
-    }
-
-    function removeAdvanceEntry(id) {
-      const snapshot = JSON.stringify(transactions);
-      transactions = transactions.filter(t => t.id !== id);
-      saveData(snapshot, 'Voce di anticipo rimossa');
-      renderSettlementList();
-    }
-
-    function renderSavedPeopleChips() {
-      const box = document.getElementById('savedPeopleChips');
-      box.innerHTML = '';
-      getPeopleBalances().forEach(p => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'chip-btn';
-        btn.textContent = p.name;
-        btn.onclick = () => { document.getElementById('personInput').value = p.name; };
-        box.appendChild(btn);
-      });
-    }
-
-    function setField(id, val) {
-      document.getElementById(id).value = val;
-    }
-
-    function addAmount(delta) {
-      const input = document.getElementById('amountInput');
-      const cur = parseFloat(input.value) || 0;
-      input.value = (cur + delta).toFixed(2);
-    }
-
-    document.getElementById('txForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      hideFormError();
-
-      const amount = parseFloat(document.getElementById('amountInput').value);
-      if (isNaN(amount) || amount <= 0) {
-        showFormError('Inserisci un importo valido maggiore di 0 €.');
-        document.getElementById('amountInput').focus();
-        return;
-      }
-
-      const isPersonalFlow = currentMode === 'expense' || currentMode === 'income';
-      const person = normalizeName(document.getElementById('personInput').value);
-      if (!isPersonalFlow && !person) {
-        showFormError('Inserisci il nome della persona.');
-        document.getElementById('personInput').focus();
-        return;
-      }
-
-      const defaultCat = currentMode === 'income' ? 'Entrata personale' : 'Spesa personale';
-      const category = document.getElementById('categoryInput').value.trim() || defaultCat;
-      const note = document.getElementById('noteInput').value.trim();
-      const date = document.getElementById('dateInput').value || new Date().toISOString().slice(0, 10);
-
-      let txType = currentMode;
-      if (currentMode === 'repay') {
-        txType = document.getElementById('repayDirectionSelect').value;
-      }
-
-      const snapshot = JSON.stringify(transactions);
-      transactions.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        type: txType,
-        person: isPersonalFlow ? '' : person,
-        category: isPersonalFlow ? category : '',
-        amount: Number(amount.toFixed(2)),
-        note,
-        date,
-        createdAt: new Date().toISOString()
-      });
-
-      selectedMonth = date.slice(0, 7);
-      closeTxModal();
-      saveData(snapshot, 'Movimento salvato');
-    });
-
-    function deleteTransaction(id) {
-      const snapshot = JSON.stringify(transactions);
-      transactions = transactions.filter(t => t.id !== id);
-      saveData(snapshot, 'Movimento eliminato');
-    }
-
-    document.getElementById('prevMonthBtn').addEventListener('click', () => {
-      showAllMonths = false;
-      const [y, m] = selectedMonth.split('-').map(Number);
-      const d = new Date(y, m - 2, 1);
-      selectedMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      renderHistoryList();
-    });
-
-    document.getElementById('nextMonthBtn').addEventListener('click', () => {
-      showAllMonths = false;
-      const [y, m] = selectedMonth.split('-').map(Number);
-      const d = new Date(y, m, 1);
-      selectedMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      renderHistoryList();
-    });
-
-    document.getElementById('searchInput').addEventListener('input', renderHistoryList);
-
-    document.getElementById('filterPills').addEventListener('click', e => {
-      if (!e.target.classList.contains('filter-pill')) return;
-      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-      e.target.classList.add('active');
-      const f = e.target.dataset.filter;
-      if (f === 'all_time') {
-        showAllMonths = true;
-        activeFilter = 'all';
-      } else {
-        showAllMonths = false;
-        activeFilter = f;
-      }
-      renderHistoryList();
-    });
-
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      document.getElementById('settingsModal').classList.add('open');
-    });
-
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.remove('open');
-    }
-
-    function copySummary() {
-      const people = getPeopleBalances().filter(p => Math.abs(p.net) > 0.005);
-      let text = '📊 *Gestione dei Soldi — Riepilogo*\n\n';
-      if (people.length === 0) {
-        text += 'Nessuna posizione aperta al momento.';
-      } else {
-        people.forEach(p => {
-          text += p.net > 0
-            ? `• *${p.name}*: deve restituirti ${formatCurrency(p.net)}\n`
-            : `• *${p.name}*: devi restituire ${formatCurrency(Math.abs(p.net))}\n`;
-        });
-      }
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      closeSettingsModal();
-      updateHeaderUndoUI('Riepilogo copiato negli appunti');
-    }
-
-    function exportCSV() {
-      const rows = [['Data', 'Tipo', 'Persona', 'Categoria', 'Importo', 'Note']];
-      transactions.forEach(t => {
-        rows.push([t.date, t.type, t.person || '', t.category || '', String(t.amount).replace('.', ','), t.note || '']);
-      });
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-      downloadFile(csv, `Gestione_Soldi_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
-      closeSettingsModal();
-    }
-
-    function exportJSON() {
-      downloadFile(JSON.stringify(transactions, null, 2), `Gestione_Soldi_Backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
-      closeSettingsModal();
-    }
-
-    function importJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (Array.isArray(parsed)) {
-            const snapshot = JSON.stringify(transactions);
-            transactions = parsed;
-            saveData(snapshot, 'Backup JSON ripristinato');
-            closeSettingsModal();
-          }
-        } catch (err) {
-          updateHeaderUndoUI('File JSON non valido');
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
-      };
-      reader.readAsText(file);
+      } catch (e) {}
     }
 
-    function downloadFile(content, filename, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
+    function isIosDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function isAppInstalledStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
     }
 
-    function escapeAttr(str) {
-      return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    }
-
-    document.querySelectorAll('.modal-backdrop').forEach(b => {
-      b.addEventListener('click', e => {
-        if (e.target === b) b.classList.remove('open');
-      });
-    });
-
-    // Gestione banner e prompt di installazione PWA (iPhone Safari + Android Chrome)
+    // Gestione banner e prompt automatico di installazione PWA (iPhone Safari + Android Chrome)
     function initInstallBanner() {
+      setupPwaManifestAndSw();
       const banner = document.getElementById('installAppBanner');
       if (!banner) return;
 
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-        || window.navigator.standalone === true;
-
-      if (isStandalone) {
+      if (isAppInstalledStandalone()) {
         banner.hidden = true;
+        return;
+      }
+
+      banner.hidden = false;
+      const ios = isIosDevice();
+      const titleEl = document.getElementById('installBannerTitle');
+      const subEl = document.getElementById('installBannerSub');
+      const iosCard = document.getElementById('iosInstallCard');
+      const androidCard = document.getElementById('androidInstallCard');
+
+      if (ios) {
+        if (titleEl) titleEl.textContent = 'Aggiungi l\'app su iPhone';
+        if (subEl) subEl.textContent = 'Tocca Installa per aggiungerla subito alla schermata Home';
+        if (androidCard) androidCard.style.display = 'none';
       } else {
-        banner.hidden = false;
+        if (titleEl) titleEl.textContent = 'Installa l\'app sul telefono';
+        if (subEl) subEl.textContent = 'Installazione rapida su Chrome con aggiornamenti automatici';
+        if (iosCard) iosCard.style.display = 'none';
+      }
+
+      // Apertura automatica della guida su iPhone alla prima apertura dal link
+      if (ios && !localStorage.getItem(INSTALL_DISMISSED_KEY)) {
+        setTimeout(() => {
+          if (!isAppInstalledStandalone()) {
+            document.getElementById('installModal').classList.add('open');
+          }
+        }, 700);
       }
     }
 
@@ -2638,6 +2050,18 @@
       deferredInstallPrompt = e;
       const nativeRow = document.getElementById('nativeInstallPromptRow');
       if (nativeRow) nativeRow.style.display = 'block';
+
+      // Su Android/Chrome avvia automaticamente il popup nativo al primo tocco utile dell'utente
+      if (!localStorage.getItem(INSTALL_DISMISSED_KEY)) {
+        const autoTriggerOnFirstTap = async () => {
+          document.removeEventListener('pointerdown', autoTriggerOnFirstTap);
+          if (deferredInstallPrompt) {
+            localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+            await runNativeInstallPrompt();
+          }
+        };
+        document.addEventListener('pointerdown', autoTriggerOnFirstTap, { once: true });
+      }
     });
 
     window.addEventListener('appinstalled', () => {
@@ -2665,6 +2089,11 @@
         document.getElementById('installAppBanner').hidden = true;
         closeInstallModal();
       }
+    }
+
+    function dismissInstallModal() {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+      closeInstallModal();
     }
 
     function closeInstallModal() {
